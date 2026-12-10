@@ -145,7 +145,7 @@ describe("Standings page", () => {
     expect(within(screen.getByTestId("standing-t4")).queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it("has no footnote when nothing is provisional, and no team links yet", async () => {
+  it("has no footnote when nothing is provisional", async () => {
     const final = standings({
       rows: [
         row({
@@ -158,7 +158,17 @@ describe("Standings page", () => {
     setup(final);
     await screen.findByTestId("standing-t1");
     expect(screen.queryByText(/\* provisional/)).not.toBeInTheDocument();
-    expect(within(screen.getByRole("table")).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("links each team to its page (the name, and a click anywhere on the row)", async () => {
+    const { router } = setup(standings());
+    const first = within(await screen.findByTestId("standing-t1"));
+    expect(first.getByRole("link", { name: "Gridiron Gang" })).toHaveAttribute("href", "/teams/t1");
+    expect(
+      within(screen.getByTestId("standing-t2")).getByRole("link", { name: "Pray Hard" }),
+    ).toHaveAttribute("href", "/teams/t2");
+    act(() => screen.getByTestId("standing-t3").querySelectorAll("td")[3]!.click());
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/teams/t3"));
   });
 
   it("refetches when the season's scores are updated", async () => {
