@@ -284,7 +284,8 @@ function LineEditor({
 
   function save(key: string) {
     const text = (drafts[key] ?? "").trim();
-    if (!/^\d+$/.test(text)) return setError(`Enter a whole number of 0 or more for ${statLabel(key)}.`);
+    if (!/^\d+$/.test(text))
+      return setError(`Enter a whole number of 0 or more for ${statLabel(key)}.`);
     if (!reason.trim()) return setError("Enter a reason for the change.");
     void run(key, async () => {
       await onSave(key, Number(text), reason.trim());
