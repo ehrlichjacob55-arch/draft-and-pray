@@ -60,9 +60,9 @@ Decided 2026-11-09: the database is **DynamoDB**, so everything stays in AWS. Th
 | A6 | User by email (invites, admin) | `Query gsi1 gsi1pk = EMAIL#<email>` |
 | A7 | League members, seasons | `Query pk = LEAGUE#<id>` |
 | A8 | Redeem invite | `GetItem INVITE#<token>` then a transaction (§4.5) |
-| A9 | Audit log, newest first | `Query begins_with(sk, "AUDIT#")`, `ScanIndexForward=false` |
+| A9 | Audit log, newest first | `Query begins_with(sk, "AUDIT#")`, `ScanIndexForward=false`, `Limit = n + 1` (default 50, max 100); the next page starts at `ExclusiveStartKey` = the last returned item's key, sent to the client as an opaque cursor that must belong to the season's `AUDIT#` items (consistent) |
 | A10 | Standings | `Query begins_with(sk, "TEAMSCORE#")` + teams + NFL teams (or A1) |
-| A11 | Player page | `Query begins_with(sk, "POINTS#")` filtered in memory by playerId, plus `STATS#` / `OVERRIDE#` for the games (small enough to filter in memory) |
+| A11 | Player page, team page | One A1 season load, filtered in memory (POINTS by player and round, `STATS#` / `OVERRIDE#` for the games, ROSTER entries per team); no further access pattern |
 | A12 | Invites for a season (doc 11) | `Query gsi1 gsi1pk = SEASONINV#<seasonId>` |
 | A14 | Redraft cleanup (§4.8): picks, draft roster entries and drafted-player markers | `Query pk = SEASON#<id>, begins_with(sk, "PICK#" \| "ROSTER#" \| "PLAYER#")` (consistent, paginate), one prefix at a time |
 | A15 | Due ingest seasons (job-ingest) | `Query pk = INGEST` (a tiny partition, one item per season; `enabled` and `nextPollAt` are filtered in memory) |

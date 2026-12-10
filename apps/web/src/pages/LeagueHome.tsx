@@ -174,9 +174,14 @@ function SeasonHome({
                   ({mine.abbr})
                 </span>
               </span>
-              <button type="button" className={btnSecondary} onClick={() => setRenaming(true)}>
-                Rename
-              </button>
+              <span className="flex items-center gap-2">
+                <Link to={`/teams/${mine.teamId}`} className={btnSecondary}>
+                  My team
+                </Link>
+                <button type="button" className={btnSecondary} onClick={() => setRenaming(true)}>
+                  Rename
+                </button>
+              </span>
             </p>
           )
         ) : (

@@ -123,9 +123,14 @@ export function RoundsSection({ seasonId }: { seasonId: string }) {
               ))}
             </ul>
           ))}
-        <Link to="/commissioner/overrides" className="inline-block text-sm text-accent underline">
-          Stat overrides
-        </Link>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Link to="/commissioner/overrides" className="text-accent underline">
+            Stat overrides
+          </Link>
+          <Link to="/commissioner/audit" className="text-accent underline">
+            Audit log
+          </Link>
+        </p>
       </div>
       {pending?.kind === "finalize" && (
         <ConfirmDialog

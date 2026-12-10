@@ -3,6 +3,7 @@ import {
   addManagerResponse,
   addPlayerResponse,
   apiError,
+  auditResponse,
   autoDraftResponse,
   draftActionResponse,
   gameLinesResponse,
@@ -12,6 +13,8 @@ import {
   ingestResponse,
   listPlayersResponse,
   makePickResponse,
+  playerPageResponse,
+  teamPageResponse,
   queueResponse,
   realtimeTicketResponse,
   REDRAFT_CONFIRMATION,
@@ -28,6 +31,7 @@ import {
   type AddManagerRequest,
   type AddManagerResponse,
   type AddPlayerRequest,
+  type AuditResponse,
   type AutoDraftResponse,
   type DraftActionResponse,
   type DraftSnapshot,
@@ -45,7 +49,9 @@ import {
   type UpdateScoringRequest,
   type MakePickRequest,
   type MakePickResponse,
+  type PlayerPageResponse,
   type PoolPlayer,
+  type TeamPageResponse,
   type QueueResponse,
   type RealtimeTicketResponse,
   type ErrorCode,
@@ -157,8 +163,15 @@ export interface Api {
   ): Promise<GameLinesResponse>;
   finalizeRound(seasonId: string, round: number): Promise<IngestResponse>;
   unfreezeRound(seasonId: string, round: number, reason: string): Promise<IngestResponse>;
-  // ---- Standings (any member) ----
+  // ---- Standings, team and player pages (any member) ----
   standings(seasonId: string): Promise<StandingsResponse>;
+  teamPage(seasonId: string, teamId: string): Promise<TeamPageResponse>;
+  playerPage(seasonId: string, playerId: string): Promise<PlayerPageResponse>;
+  // ---- Audit log (commissioner), newest first ----
+  audit(
+    seasonId: string,
+    opts?: { limit?: number; cursor?: string | null },
+  ): Promise<AuditResponse>;
 }
 
 export interface ApiOptions {
@@ -307,6 +320,17 @@ export function createApi({ baseUrl, getAuthHeaders }: ApiOptions): Api {
     unfreezeRound: (id, round, reason) =>
       request("POST", `/seasons/${enc(id)}/rounds/${round}/unfreeze`, ingestResponse, { reason }),
     standings: (id) => request("GET", `/seasons/${enc(id)}/standings`, standingsResponse),
+    teamPage: (id, teamId) =>
+      request("GET", `/seasons/${enc(id)}/teams/${enc(teamId)}`, teamPageResponse),
+    playerPage: (id, playerId) =>
+      request("GET", `/seasons/${enc(id)}/players/${enc(playerId)}`, playerPageResponse),
+    audit: (id, opts = {}) => {
+      const q = new URLSearchParams();
+      if (opts.limit) q.set("limit", String(opts.limit));
+      if (opts.cursor) q.set("cursor", opts.cursor);
+      const qs = q.toString();
+      return request("GET", `/seasons/${enc(id)}/audit${qs ? `?${qs}` : ""}`, auditResponse);
+    },
   };
 }
 
