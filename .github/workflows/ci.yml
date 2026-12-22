@@ -53,3 +53,9 @@ jobs:
             terraform -chdir="infra/terraform/$dir" validate
             echo "::endgroup::"
           done
+      # Plans from an empty state with a mocked AWS provider (no credentials needed).
+      - name: First-deploy plan
+        run: |
+          for dir in envs/test envs/prod; do
+            terraform -chdir="infra/terraform/$dir" test
+          done
