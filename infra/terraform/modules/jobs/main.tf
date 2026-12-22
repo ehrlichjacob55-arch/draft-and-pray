@@ -152,7 +152,7 @@ module "ingest" {
   function_name      = "${var.name_prefix}-job-ingest"
   handler_dir        = "job-ingest"
   dist_dir           = var.dist_dir
-  policy_json        = data.aws_iam_policy_document.ingest.json
+  policy             = { json = data.aws_iam_policy_document.ingest.json }
   timeout            = 120
   memory_size        = 512
   log_retention_days = var.log_retention_days
@@ -168,7 +168,7 @@ module "tick" {
   function_name      = "${var.name_prefix}-job-draft-tick"
   handler_dir        = "job-draft-tick"
   dist_dir           = var.dist_dir
-  policy_json        = data.aws_iam_policy_document.tick.json
+  policy             = { json = data.aws_iam_policy_document.tick.json }
   timeout            = 30
   log_retention_days = var.log_retention_days
 

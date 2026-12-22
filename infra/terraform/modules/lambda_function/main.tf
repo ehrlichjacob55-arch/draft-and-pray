@@ -27,9 +27,11 @@ variable "dist_dir" {
   type        = string
 }
 
-variable "policy_json" {
-  description = "Inline IAM policy document (JSON) granting the function's permissions, in addition to basic logging. Null = logging only."
-  type        = string
+# An object, not a bare string: on the first deploy of an environment the JSON is unknown until apply,
+# and `count` below needs to know at plan time whether a policy was given at all.
+variable "policy" {
+  description = "Inline IAM policy document granting the function's permissions, in addition to basic logging. Null = logging only."
+  type        = object({ json = string })
   default     = null
 }
 
@@ -101,11 +103,11 @@ resource "aws_iam_role_policy" "logging" {
 # NOTE: the function does not depend on this policy, so policies may reference
 # resources that in turn depend on the function (no cycles).
 resource "aws_iam_role_policy" "permissions" {
-  count = var.policy_json == null ? 0 : 1
+  count = var.policy == null ? 0 : 1
 
   name   = "permissions"
   role   = aws_iam_role.this.id
-  policy = var.policy_json
+  policy = var.policy.json
 }
 
 resource "aws_lambda_function" "this" {

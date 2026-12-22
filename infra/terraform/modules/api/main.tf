@@ -159,7 +159,7 @@ module "http" {
   function_name      = "${var.name_prefix}-http"
   handler_dir        = "http"
   dist_dir           = var.dist_dir
-  policy_json        = data.aws_iam_policy_document.http.json
+  policy             = { json = data.aws_iam_policy_document.http.json }
   memory_size        = 512
   timeout            = 29
   log_retention_days = var.log_retention_days

@@ -123,7 +123,7 @@ module "fn" {
   function_name      = "${var.name_prefix}-${each.value}"
   handler_dir        = each.value
   dist_dir           = var.dist_dir
-  policy_json        = data.aws_iam_policy_document.ws_lambda.json
+  policy             = { json = data.aws_iam_policy_document.ws_lambda.json }
   log_retention_days = var.log_retention_days
 
   environment = {

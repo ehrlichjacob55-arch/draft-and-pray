@@ -72,7 +72,7 @@ module "data" {
   is_prod     = var.is_prod
 }
 
-# docs/design/13 section 3: rewrites the manager invitation email. Logging-only IAM (no policy_json).
+# docs/design/13 section 3: rewrites the manager invitation email. Logging-only IAM (no policy).
 # Cycle-free: pool -> this function -> web.domain_name (the CloudFront distribution), and the
 # distribution depends on the API Gateway API only. web's config.json object (not the
 # distribution) is what depends on the pool.
