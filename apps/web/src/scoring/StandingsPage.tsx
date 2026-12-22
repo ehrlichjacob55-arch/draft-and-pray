@@ -1,15 +1,14 @@
 import type { StandingsResponse, StandingsRowView } from "@dnp/contract";
-import { useEffect } from "react";
+import { useNavigate, Link } from "react-router";
 import { useApi } from "../api";
 import { ErrorWithRetry, Loading } from "../components/ui";
 import { friendlyError } from "../lib/messages";
 import { useLeague } from "../league/LeagueProvider";
-import { useDraftChannel } from "../realtime/useDraftChannel";
 import { useQuery } from "../useQuery";
 import { ROUND_LABEL, ROUND_NAMES } from "./LiveStatsSection";
+import { useScoresRefresh } from "./useScoresRefresh";
 
-/** While a round is live and the realtime socket is down, refetch this often. */
-export const POLL_MS = 60_000;
+export { POLL_MS } from "./useScoresRefresh";
 const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" } as const;
 
 /** Up to two decimals, no trailing zeros. */
@@ -45,16 +44,7 @@ function Standings({ seasonId }: { seasonId: string }) {
 
   // Scores change on the season's realtime channel; poll only while a round is live and the
   // socket is down.
-  const connection = useDraftChannel(seasonId, {
-    onEvent: () => {},
-    onConnected: reload,
-    onScoresUpdated: reload,
-  });
-  useEffect(() => {
-    if (!live || connection === "connected") return;
-    const id = setInterval(reload, POLL_MS);
-    return () => clearInterval(id);
-  }, [live, connection, reload]);
+  useScoresRefresh(seasonId, reload, live);
 
   return (
     <section className="space-y-3">
@@ -141,8 +131,17 @@ function TeamRow({
   place: 1 | 2 | 3 | undefined;
   data: StandingsResponse;
 }) {
+  const navigate = useNavigate();
+  const to = `/teams/${row.teamId}`;
   return (
-    <tr data-testid={`standing-${row.teamId}`}>
+    <tr
+      data-testid={`standing-${row.teamId}`}
+      className="cursor-pointer hover:bg-bg"
+      onClick={(e) => {
+        // The team name is the keyboard-accessible link; a click elsewhere on the row follows it.
+        if (!(e.target as HTMLElement).closest("a")) void navigate(to);
+      }}
+    >
       <td className="whitespace-nowrap px-2 py-2 font-medium">
         {row.tied ? `T-${row.rank}` : row.rank}
       </td>
@@ -153,7 +152,9 @@ function TeamRow({
               {MEDALS[place]}
             </span>
           )}
-          {row.teamName}
+          <Link to={to} className="text-accent underline-offset-2 hover:underline">
+            {row.teamName}
+          </Link>
         </span>
         {/* Narrow screens: the per-round points move under the team name. */}
         <span className="mt-0.5 block text-xs text-muted sm:hidden" data-testid="rounds-inline">

@@ -5,6 +5,9 @@ import { DraftRoom } from "./draft/DraftRoom";
 import { Commissioner } from "./pages/Commissioner";
 import { LeagueHome } from "./pages/LeagueHome";
 import { Placeholder } from "./pages/Placeholder";
+import { AuditPage } from "./scoring/AuditPage";
+import { PlayerPage } from "./scoring/PlayerPage";
+import { MyTeamPage, TeamPage } from "./scoring/TeamPage";
 import { OverridesPage } from "./scoring/OverridesPage";
 import { RulesPage } from "./scoring/RulesView";
 import { StandingsPage } from "./scoring/StandingsPage";
@@ -32,14 +35,17 @@ export const routes: RouteObject[] = [
           },
           {
             path: "my-team",
-            element: <Placeholder title="My team" note="Your locked roster (task 11)." />,
+            element: <MyTeamPage />,
           },
+          { path: "teams/:teamId", element: <TeamPage /> },
+          { path: "players/:playerId", element: <PlayerPage /> },
           {
             path: "rules",
             element: <RulesPage />,
           },
           { path: "commissioner", element: <Commissioner /> },
           { path: "commissioner/overrides", element: <OverridesPage /> },
+          { path: "commissioner/audit", element: <AuditPage /> },
         ],
       },
       { path: "*", element: <Placeholder title="Not found" note="That page does not exist." /> },

@@ -89,6 +89,9 @@ export function fakeApi(over: Partial<Api> = {}): Api {
     finalizeRound: unexpected("finalizeRound"),
     unfreezeRound: unexpected("unfreezeRound"),
     standings: unexpected("standings"),
+    teamPage: unexpected("teamPage"),
+    playerPage: unexpected("playerPage"),
+    audit: unexpected("audit"),
     ...over,
   } as Api;
 }

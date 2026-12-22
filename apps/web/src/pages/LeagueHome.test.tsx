@@ -23,6 +23,13 @@ describe("League home welcome card", () => {
     expect(card).toHaveTextContent("Welcome to Local League 2026! Your team is Team Example");
   });
 
+  it("links a member's own team to its page", async () => {
+    renderRoute("/", { api: { me: async () => meMember(), season: async () => seasonData() } });
+    await screen.findByTestId("team-count");
+    const card = within(screen.getByText(/Your team:/).closest("p")!);
+    expect(card.getByRole("link", { name: "My team" })).toHaveAttribute("href", "/teams/t1");
+  });
+
   it("has no card when nothing was just claimed", async () => {
     renderRoute("/", { api: { me: async () => meMember(), season: async () => seasonData() } });
     await screen.findByTestId("team-count");

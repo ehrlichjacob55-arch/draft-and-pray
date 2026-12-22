@@ -57,13 +57,18 @@ export const roundsOf = (
     status: snap.rounds.find((r) => r.round === i + 1)?.status ?? "upcoming",
   }));
 
+/** Decimal places of the active ruleset (exact point sums). */
+export function roundingOf(snap: SeasonSnapshot): number {
+  const active = snap.rulesets.find((r) => r.version === snap.meta?.activeRulesetVersion);
+  return active
+    ? parseRuleset({ ...active.rules, version: active.version }).rounding
+    : DEFAULT_ROUNDING;
+}
+
 /** Members' standings (docs/design/04 §5, 06 §5): one season load plus the pure `computeStandings`. */
 export function buildStandings(snap: SeasonSnapshot): StandingsResponse {
   const rounds = roundsOf(snap);
-  const active = snap.rulesets.find((r) => r.version === snap.meta?.activeRulesetVersion);
-  const rounding = active
-    ? parseRuleset({ ...active.rules, version: active.version }).rounding
-    : DEFAULT_ROUNDING;
+  const rounding = roundingOf(snap);
   const rows = computeStandings({
     rounding,
     teams: snap.teams.map((t) => ({

@@ -55,9 +55,10 @@ export function Badge({
   tone,
 }: {
   children: ReactNode;
-  tone: "ok" | "accent" | "muted";
+  tone: "ok" | "accent" | "muted" | "error";
 }) {
   const cls = {
+    error: "border-error text-error",
     ok: "border-ok text-ok",
     accent: "border-accent text-accent",
     muted: "border-border text-muted",
