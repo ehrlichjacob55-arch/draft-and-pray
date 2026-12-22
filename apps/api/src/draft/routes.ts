@@ -151,6 +151,7 @@ export function registerDraftRoutes(app: Hono<AppEnv>, deps: DraftRouteDeps) {
         name: t.name ?? t.abbr,
         conference: t.conference,
         seed: t.seed,
+        status: t.status,
       })),
       players: players
         .map((p) => toPoolPlayer(p, seeds))

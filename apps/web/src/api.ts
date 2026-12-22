@@ -8,6 +8,7 @@ import {
   draftActionResponse,
   gameLinesResponse,
   standingsResponse,
+  rosterTransactionsResponse,
   draftSnapshot,
   importPoolResponse,
   ingestResponse,
@@ -37,6 +38,8 @@ import {
   type DraftSnapshot,
   type GameLinesResponse,
   type SetOverrideRequest,
+  type RosterExceptionRequest,
+  type RosterTransactionsResponse,
   type StandingsResponse,
   type ImportPoolResponse,
   type IngestResponse,
@@ -163,6 +166,17 @@ export interface Api {
   ): Promise<GameLinesResponse>;
   finalizeRound(seasonId: string, round: number): Promise<IngestResponse>;
   unfreezeRound(seasonId: string, round: number, reason: string): Promise<IngestResponse>;
+  // ---- Roster exceptions (docs/design/10 §4.6; commissioner). Writes return the new history. ----
+  rosterTransactions(seasonId: string): Promise<RosterTransactionsResponse>;
+  applyRosterException(
+    seasonId: string,
+    body: RosterExceptionRequest,
+  ): Promise<RosterTransactionsResponse>;
+  undoRosterException(
+    seasonId: string,
+    txnId: string,
+    reason: string,
+  ): Promise<RosterTransactionsResponse>;
   // ---- Standings, team and player pages (any member) ----
   standings(seasonId: string): Promise<StandingsResponse>;
   teamPage(seasonId: string, teamId: string): Promise<TeamPageResponse>;
@@ -319,6 +333,17 @@ export function createApi({ baseUrl, getAuthHeaders }: ApiOptions): Api {
       request("POST", `/seasons/${enc(id)}/rounds/${round}/finalize`, ingestResponse, {}),
     unfreezeRound: (id, round, reason) =>
       request("POST", `/seasons/${enc(id)}/rounds/${round}/unfreeze`, ingestResponse, { reason }),
+    rosterTransactions: (id) =>
+      request("GET", `/seasons/${enc(id)}/roster-transactions`, rosterTransactionsResponse),
+    applyRosterException: (id, body) =>
+      request("POST", `/seasons/${enc(id)}/roster-transactions`, rosterTransactionsResponse, body),
+    undoRosterException: (id, txnId, reason) =>
+      request(
+        "POST",
+        `/seasons/${enc(id)}/roster-transactions/${enc(txnId)}/undo`,
+        rosterTransactionsResponse,
+        { reason },
+      ),
     standings: (id) => request("GET", `/seasons/${enc(id)}/standings`, standingsResponse),
     teamPage: (id, teamId) =>
       request("GET", `/seasons/${enc(id)}/teams/${enc(teamId)}`, teamPageResponse),

@@ -52,6 +52,8 @@ export function friendlyError(err: unknown): string {
         return "A round can be finalized once all its games are final.";
       case "round_not_finalized":
         return "That round is not finalized.";
+      case "roster_exceptions":
+        return "Undo the roster exceptions first; then picks can be undone.";
       case "conflict":
         return "That changed while you were working. Refresh and try again.";
       case "not_found":

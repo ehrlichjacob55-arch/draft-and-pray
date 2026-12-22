@@ -20,3 +20,4 @@ export * from "./repos/ingest";
 export * from "./repos/live";
 export * from "./repos/overrides";
 export * from "./repos/audit";
+export * from "./repos/roster-exceptions";

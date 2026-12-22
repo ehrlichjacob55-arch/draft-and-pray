@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { POSITIONS, SLOTS, type Position, type Slot } from "./roster";
-import { assignSlot, eligiblePositions, isDraftable } from "./slot-eligibility";
+import { assignSlot, eligiblePositions, isDraftable, isEligibleForSlot } from "./slot-eligibility";
 
 const BIG = { QB: 50, RB: 50, WR: 50, TE: 50, K: 50, DST: 50 } as const;
 
@@ -95,5 +95,14 @@ describe("properties (seeded random sequences)", () => {
       for (const p of POSITIONS)
         expect(isDraftable(p, filled, BIG)).toBe(assignSlot(p, filled) !== null);
     }
+  });
+});
+
+describe("isEligibleForSlot", () => {
+  it("allows the position's own slots and FLEX for RB/WR/TE only", () => {
+    expect(isEligibleForSlot("TE", "TE")).toBe(true);
+    expect(isEligibleForSlot("RB", "FLEX2")).toBe(true);
+    expect(isEligibleForSlot("QB", "FLEX1")).toBe(false);
+    expect(isEligibleForSlot("WR", "TE")).toBe(false);
   });
 });

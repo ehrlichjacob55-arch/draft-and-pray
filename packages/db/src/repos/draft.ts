@@ -198,9 +198,11 @@ export async function undoLastPick(db: Dynamo, input: UndoLastPickInput): Promis
             ? "SET currentPick = :n, currentPickDeadline = :dl, updatedAt = :now, #status = :inProgress"
             : "SET currentPick = :n, currentPickDeadline = :dl, updatedAt = :now") +
           " REMOVE clockStartedAt, clockSeconds, clockExpiresAt ADD version :one",
-        // Never during a redraft (`resetting`) or before the draft started.
+        // Never during a redraft (`resetting`), before the draft started, or while roster
+        // exceptions are applied (they were made against these picks).
         ConditionExpression:
-          "currentPick = :n1 AND #status IN (:inProgressS, :pausedS, :completeS)",
+          "currentPick = :n1 AND #status IN (:inProgressS, :pausedS, :completeS) " +
+          "AND (attribute_not_exists(exceptionCount) OR exceptionCount = :zero)",
         ExpressionAttributeNames: { "#status": "status" },
         ExpressionAttributeValues: {
           ":inProgressS": "in_progress",
@@ -209,6 +211,7 @@ export async function undoLastPick(db: Dynamo, input: UndoLastPickInput): Promis
           ":n": n,
           ":n1": currentPick,
           ":one": 1,
+          ":zero": 0,
           ":dl": input.newDeadline,
           ":now": now,
           ...(wasComplete ? { ":inProgress": "in_progress" } : {}),

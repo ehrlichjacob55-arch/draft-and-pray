@@ -106,13 +106,14 @@ async function runChunks(db: Dynamo, items: TransactItems, label: string): Promi
 }
 
 /**
- * Phase 2. Clears player `draftedBy…` markers, draft roster entries and picks. Exception roster
- * entries (`acquiredVia = exception`) are left alone. Returns how many items it touched.
+ * Phase 2. Clears player `draftedBy…` markers, every roster entry (draft and exception alike: a
+ * surviving exception would override the new draft's pick), roster transactions and picks.
+ * Returns how many items it touched.
  */
 export async function clearDraftData(
   db: Dynamo,
   seasonId: string,
-): Promise<{ players: number; rosters: number; picks: number }> {
+): Promise<{ players: number; rosters: number; picks: number; txns: number }> {
   const TableName = db.tableName;
   const pk = seasonPk(seasonId);
   const players = (await queryPrefix(db, pk, skPrefix.players, { consistentRead: true })).filter(
@@ -130,9 +131,7 @@ export async function clearDraftData(
     })),
     "player",
   );
-  const rosters = (await queryPrefix(db, pk, skPrefix.rosters, { consistentRead: true })).filter(
-    (r) => r.acquiredVia === "draft",
-  );
+  const rosters = await queryPrefix(db, pk, skPrefix.rosters, { consistentRead: true });
   await runChunks(
     db,
     rosters.map((r) => ({
@@ -148,7 +147,20 @@ export async function clearDraftData(
     })),
     "pick",
   );
-  return { players: players.length, rosters: rosters.length, picks: picks.length };
+  const txns = await queryPrefix(db, pk, skPrefix.txns, { consistentRead: true });
+  await runChunks(
+    db,
+    txns.map((t) => ({
+      Delete: { TableName, Key: { pk: t.pk as string, sk: t.sk as string } },
+    })),
+    "txn",
+  );
+  return {
+    players: players.length,
+    rosters: rosters.length,
+    picks: picks.length,
+    txns: txns.length,
+  };
 }
 
 /** Phase 3. A no-op success when another resume already finished the reset (idempotent). */
@@ -175,7 +187,8 @@ export async function finalizeDraftReset(
         UpdateExpression:
           "SET #status = :scheduled, currentPick = :one, currentPickDeadline = :null, " +
           "startedAt = :null, updatedAt = :now " +
-          "REMOVE clockStartedAt, clockSeconds, clockExpiresAt, resetPickCount ADD version :one",
+          "REMOVE clockStartedAt, clockSeconds, clockExpiresAt, resetPickCount, exceptionCount " +
+          "ADD version :one",
         ConditionExpression: "#status = :resetting",
         ExpressionAttributeNames: statusNames,
         ExpressionAttributeValues: {

@@ -11,7 +11,7 @@ import {
   type TransactItems,
 } from "../errors";
 import { parseItem, type OverrideItem, type TeamScoreItem } from "../items";
-import { overrideKey, roundKey, seasonPk, skPrefix, teamScoreKey } from "../keys";
+import { draftKey, overrideKey, roundKey, seasonPk, skPrefix, teamScoreKey } from "../keys";
 import { auditPut } from "./draft-lifecycle";
 import { queryPrefix } from "./season";
 
@@ -38,8 +38,21 @@ export async function listRoundTeamScores(
 const roundNotFinalized = () =>
   new DomainError("round_finalized", "This round is finalized. Unfreeze the round first.");
 
+const rosterVersionCheck = (TableName: string, seasonId: string, seen: number) => ({
+  ConditionCheck: {
+    TableName,
+    Key: draftKey(seasonId),
+    ...(seen === 0
+      ? { ConditionExpression: "attribute_not_exists(rosterVersion)" }
+      : {
+          ConditionExpression: "rosterVersion = :rv",
+          ExpressionAttributeValues: { ":rv": seen },
+        }),
+  },
+});
+
 /** The round must still not be `finalized` when the transaction commits (a finalize may race us). */
-const roundOpenCheck = (TableName: string, seasonId: string, round: number) => ({
+export const roundOpenCheck = (TableName: string, seasonId: string, round: number) => ({
   ConditionCheck: {
     TableName,
     Key: roundKey(seasonId, round),
@@ -164,6 +177,11 @@ export interface FinalizeRoundInput {
   now: string;
   /** The round's TEAMSCORE items as just recomputed; they are frozen as final in the same transaction. */
   teamScores: readonly Pick<TeamScoreItem, "teamId" | "points">[];
+  /**
+   * `DRAFT.rosterVersion` as read before the recompute (0 when unset). A roster exception landing
+   * after that read cancels the finalize, so a round is never frozen on the old rosters.
+   */
+  rosterVersion?: number;
 }
 
 /**
@@ -200,6 +218,9 @@ export async function finalizeRound(db: Dynamo, input: FinalizeRoundInput): Prom
         ExpressionAttributeValues: { ":false": false, ":points": t.points },
       },
     })),
+    ...(input.rosterVersion === undefined
+      ? []
+      : [rosterVersionCheck(db.tableName, seasonId, input.rosterVersion)]),
     auditPut(
       db.tableName,
       seasonId,
@@ -209,7 +230,12 @@ export async function finalizeRound(db: Dynamo, input: FinalizeRoundInput): Prom
       now,
     ),
   ];
-  const labels = ["round", ...input.teamScores.map((t) => `score:${t.teamId}`), "audit"];
+  const labels = [
+    "round",
+    ...input.teamScores.map((t) => `score:${t.teamId}`),
+    ...(input.rosterVersion === undefined ? [] : ["rosters"]),
+    "audit",
+  ];
   try {
     await transactWrite(db.doc, items, labels);
   } catch (err) {

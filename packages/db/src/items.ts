@@ -131,6 +131,10 @@ export const draftItem = z.object({
   clockExpiresAt: isoDate.optional(),
   /** Set only while `resetting`: picks that existed when the redraft began (for the audit event). */
   resetPickCount: z.number().int().optional(),
+  /** Roster exceptions currently applied (undo pick is refused while > 0; doc 10 §4.6). */
+  exceptionCount: z.number().int().optional(),
+  /** Bumped by every roster exception and undo, so concurrent ones cannot both win. Never reset. */
+  rosterVersion: z.number().int().optional(),
   /** Team ids with auto-draft on. Stored as a DynamoDB string set (atomic ADD/DELETE). */
   autoDraft: z
     .union([z.set(z.string()), z.array(z.string())])
@@ -316,6 +320,9 @@ export const txnItem = z.object({
   reason: z.string(),
   effectiveRound: z.number().int().min(1).max(4),
   byUserId: z.string(),
+  at: isoDate,
+  undoneAt: isoDate.optional(),
+  undoneBy: z.string().optional(),
 });
 export const auditItem = z.object({
   ...base,

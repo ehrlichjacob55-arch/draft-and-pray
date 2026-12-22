@@ -127,6 +127,9 @@ export function RoundsSection({ seasonId }: { seasonId: string }) {
           <Link to="/commissioner/overrides" className="text-accent underline">
             Stat overrides
           </Link>
+          <Link to="/commissioner/roster" className="text-accent underline">
+            Roster exceptions
+          </Link>
           <Link to="/commissioner/audit" className="text-accent underline">
             Audit log
           </Link>

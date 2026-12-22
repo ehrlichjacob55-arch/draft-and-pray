@@ -229,3 +229,24 @@ describe("describeAudit", () => {
     expect(auditCategory("whatever")).toBe("League");
   });
 });
+
+describe("Roster exception audit sentences", () => {
+  const details = {
+    teamName: "Team Foxtrot",
+    slot: "TE",
+    playerOutName: "Eric Saubert",
+    playerInName: "Dalton Kincaid",
+    effectiveRound: 2,
+    reason: "Knee",
+  };
+  it("reads plainly and sits under League", () => {
+    expect(describeAudit({ action: "roster.exception", details })).toBe(
+      "Team Foxtrot, TE: Eric Saubert replaced by Dalton Kincaid from Divisional · Knee",
+    );
+    expect(describeAudit({ action: "roster.exception_undo", details })).toBe(
+      "Undid a roster exception for Team Foxtrot, TE: Eric Saubert back in place of Dalton Kincaid from Divisional · Knee",
+    );
+    expect(auditCategory("roster.exception")).toBe("League");
+    expect(auditCategory("roster.exception_undo")).toBe("League");
+  });
+});

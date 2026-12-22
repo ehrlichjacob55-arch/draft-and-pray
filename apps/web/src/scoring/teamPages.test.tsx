@@ -21,6 +21,7 @@ const slotsOf = (): TeamPageResponse["slots"] =>
   SLOTS.map((slot) => ({
     slot,
     player: null,
+    holders: [],
     rounds: [1, 2, 3, 4].map((round) => cell(round, { playerId: null })),
   }));
 
@@ -35,6 +36,7 @@ function team(over: Partial<TeamPageResponse> = {}): TeamPageResponse {
       nflTeam: "BUF",
       status: "alive",
     },
+    holders: [],
     rounds: [
       cell(1, { points: 24.1 }),
       cell(2, { points: 12.3, provisional: true }),
@@ -45,6 +47,7 @@ function team(over: Partial<TeamPageResponse> = {}): TeamPageResponse {
   slots[3] = {
     slot: "WR1",
     player: { playerId: "p3", name: "Wes Wideout", position: "WR", nflTeam: "KC", status: "bye" },
+    holders: [],
     rounds: [
       cell(1, { bye: true, playerId: "p3" }),
       cell(2, { points: 9.9 }),
@@ -55,6 +58,7 @@ function team(over: Partial<TeamPageResponse> = {}): TeamPageResponse {
   slots[5] = {
     slot: "TE",
     player: { playerId: "p4", name: "Tim Tightend", position: "TE", nflTeam: "PHI", status: "out" },
+    holders: [],
     rounds: [cell(1, { points: 4.1 }), cell(2, {}), cell(3, {}), cell(4, {})],
   };
   return {
@@ -210,6 +214,8 @@ function player(over: Partial<PlayerPageResponse> = {}): PlayerPageResponse {
     nflTeam: "LAR",
     status: "alive",
     draftedBy: { teamId: "t2", teamName: "Pray Hard" },
+    addedFromRound: null,
+    replacedFromRound: null,
     total: 24.16,
     games: [game()],
     ...over,
@@ -311,5 +317,16 @@ describe("Player page", () => {
       ws.message({ type: "scores_updated", seasonId: "s2026", at: "2026-01-17T00:00:00Z" }),
     );
     await vi.waitFor(() => expect(playerPage.mock.calls.length).toBe(afterConnect + 1));
+  });
+});
+
+describe("Player page ownership after a roster exception", () => {
+  it.each([
+    [{ addedFromRound: 2 }, "Added by Pray Hard from Divisional"],
+    [{ replacedFromRound: 2 }, "Drafted by Pray Hard · replaced from Divisional"],
+  ])("%o", async (over, text) => {
+    setup("/players/p1", { playerPage: async () => player(over) });
+    const link = await screen.findByRole("link", { name: "Pray Hard" });
+    expect(link.parentElement).toHaveTextContent(text);
   });
 });

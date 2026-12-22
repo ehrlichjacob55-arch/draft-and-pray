@@ -466,6 +466,9 @@ export function createDraftService({ db, publisher, now, onRostersChanged }: Dra
       throw new DomainError("draft_wrong_status", "The draft is being reset");
     if (draft.status === "scheduled" || draft.status === "lobby" || draft.currentPick <= 1)
       throw new DomainError("nothing_to_undo", "There is no pick to undo");
+    const blocked = () =>
+      new DomainError("roster_exceptions", "Undo the roster exceptions before undoing a pick");
+    if ((draft.exceptionCount ?? 0) > 0) throw blocked();
     try {
       await undoLastPick(db, {
         seasonId: season.seasonId,
@@ -476,8 +479,11 @@ export function createDraftService({ db, publisher, now, onRostersChanged }: Dra
         seasonPointer: { leagueId: season.leagueId, year: season.year },
       });
     } catch (err) {
-      if (err instanceof TransactionConflictError)
+      if (err instanceof TransactionConflictError) {
+        const old = err.reasons.find((r) => r.label === "draft_state")?.item;
+        if (Number(old?.exceptionCount ?? 0) > 0) throw blocked();
         throw new DomainError("stale_pick", "The draft changed; try again");
+      }
       throw err;
     }
     await emit(season.seasonId, "undo");

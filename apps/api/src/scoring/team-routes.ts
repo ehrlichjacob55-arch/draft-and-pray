@@ -157,6 +157,8 @@ export function registerTeamRoutes(app: Hono<AppEnv>, deps: TeamRouteDeps) {
       };
       named("teamId", teamName, "teamName");
       named("playerId", playerName, "playerName");
+      named("playerOutId", playerName, "playerOutName");
+      named("playerInId", playerName, "playerInName");
       named("gameId", gameLabel, "gameLabel");
       events.push({
         id: e.auditId,

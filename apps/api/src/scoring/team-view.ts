@@ -18,31 +18,11 @@ import {
   SLOTS,
   applyOverrides,
   currentRound,
+  rosterSlotsForRound,
   sumPoints,
-  type Slot,
 } from "@dnp/domain";
 import { overridesOf, providerLine } from "./game-lines";
 import { buildStandings, roundingOf, roundsOf } from "./round-routes";
-
-type RosterEntry = SeasonSnapshot["rosterEntries"][number];
-
-/**
- * The player in each of a team's slots during `round`: per slot, the latest entry with
- * `fromRound <= round`. This is the single per-round roster lookup of the team page; roster
- * exceptions (Task 12) only need to change it.
- */
-export function slotPlayersForRound(
-  entries: readonly RosterEntry[],
-  round: number,
-): Map<Slot, string> {
-  const bySlot = new Map<Slot, RosterEntry>();
-  for (const e of entries) {
-    if (e.fromRound > round) continue;
-    const cur = bySlot.get(e.slot);
-    if (!cur || e.fromRound > cur.fromRound) bySlot.set(e.slot, e);
-  }
-  return new Map([...bySlot].map(([slot, e]) => [slot, e.playerId]));
-}
 
 /** alive / bye / out: the same NFL-team states the standings "Alive" count uses. */
 function playerStatusOf(snap: SeasonSnapshot, nflTeam: string): PlayerStatus {
@@ -83,13 +63,13 @@ export function buildTeamPage(snap: SeasonSnapshot, teamId: string): TeamPageRes
   const rounding = roundingOf(snap);
   const players = new Map(snap.players.map((p) => [p.playerId, p]));
   const entries = snap.rosterEntries.filter((e) => e.teamId === teamId);
-  const shown = slotPlayersForRound(entries, currentRound(rounds));
-  const perRound = new Map(rounds.map((r) => [r.round, slotPlayersForRound(entries, r.round)]));
+  const shown = rosterSlotsForRound(entries, currentRound(rounds));
+  const perRound = new Map(rounds.map((r) => [r.round, rosterSlotsForRound(entries, r.round)]));
 
   const slots = SLOTS.map((slot) => {
-    const player = players.get(shown.get(slot) ?? "");
+    const player = players.get(shown.get(slot)?.playerId ?? "");
     const cells = rounds.map(({ round, status }): TeamSlotRound => {
-      const occupant = players.get(perRound.get(round)?.get(slot) ?? "");
+      const occupant = players.get(perRound.get(round)?.get(slot)?.playerId ?? "");
       if (!occupant || status === "upcoming")
         return {
           round,
@@ -123,6 +103,23 @@ export function buildTeamPage(snap: SeasonSnapshot, teamId: string): TeamPageRes
             status: playerStatusOf(snap, player.nflTeam),
           }
         : null,
+      holders: entries
+        .filter((e) => e.slot === slot)
+        .sort((a, b) => a.fromRound - b.fromRound)
+        .flatMap((e) => {
+          const p = players.get(e.playerId);
+          return p
+            ? [
+                {
+                  playerId: p.playerId,
+                  name: p.name,
+                  nflTeam: p.nflTeam,
+                  position: p.position,
+                  fromRound: e.fromRound,
+                },
+              ]
+            : [];
+        }),
       rounds: cells,
     };
   });
@@ -209,6 +206,10 @@ export function buildPlayerPage(
     nflTeam: player.nflTeam,
     status: playerStatusOf(snap, player.nflTeam),
     draftedBy: drafter ? { teamId: drafter.teamId, teamName: drafter.name } : null,
+    addedFromRound:
+      snap.txns.find((t) => !t.undoneAt && t.playerInId === playerId)?.effectiveRound ?? null,
+    replacedFromRound:
+      snap.txns.find((t) => !t.undoneAt && t.playerOutId === playerId)?.effectiveRound ?? null,
     total: sumPoints(
       games.map((g) => g.points ?? 0),
       rounding,

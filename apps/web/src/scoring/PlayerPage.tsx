@@ -1,4 +1,5 @@
 import type { PlayerGame, PlayerPageResponse } from "@dnp/contract";
+import { PLAYOFF_ROUNDS } from "@dnp/domain";
 import { Link, useParams } from "react-router";
 import { useApi } from "../api";
 import { Card, ErrorWithRetry, Loading } from "../components/ui";
@@ -69,16 +70,7 @@ function PlayerGames({ data }: { data: PlayerPageResponse }) {
           </span>
           <StatusChip status={data.status} />
           <span>
-            {data.draftedBy ? (
-              <>
-                Drafted by{" "}
-                <Link to={`/teams/${data.draftedBy.teamId}`} className="text-accent underline">
-                  {data.draftedBy.teamName}
-                </Link>
-              </>
-            ) : (
-              "Not drafted"
-            )}
+            <Ownership data={data} />
           </span>
         </p>
         <p className="text-sm">
@@ -90,6 +82,23 @@ function PlayerGames({ data }: { data: PlayerPageResponse }) {
       ) : (
         data.games.map((g) => <GameCard key={g.gameId} game={g} team={data.nflTeam} />)
       )}
+    </>
+  );
+}
+
+/** Who has the player: by the draft, or by a roster exception (and until when). */
+function Ownership({ data }: { data: PlayerPageResponse }) {
+  const { draftedBy, addedFromRound, replacedFromRound } = data;
+  if (!draftedBy) return <>Not drafted</>;
+  const roundName = (r: number) => ROUND_NAMES[PLAYOFF_ROUNDS[r - 1] ?? "WC"];
+  return (
+    <>
+      {addedFromRound === null ? "Drafted by " : "Added by "}
+      <Link to={`/teams/${draftedBy.teamId}`} className="text-accent underline">
+        {draftedBy.teamName}
+      </Link>
+      {addedFromRound !== null && ` from ${roundName(addedFromRound)}`}
+      {replacedFromRound !== null && ` · replaced from ${roundName(replacedFromRound)}`}
     </>
   );
 }

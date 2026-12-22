@@ -1,14 +1,15 @@
 /** Test helpers: a league season with 9 teams (no Cognito, no HTTP) for scoring/ingest tests. */
-import { PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import {
   addManager,
   bootstrapLeague,
+  draftKey,
   localSub,
   rosterEntryKey,
   seedBuiltinRuleset,
   type Dynamo,
 } from "@dnp/db";
-import type { Slot } from "@dnp/domain";
+import { TOTAL_PICKS, type Slot } from "@dnp/domain";
 
 export interface TestSeason {
   seasonId: string;
@@ -54,6 +55,19 @@ export async function createTestSeason(
     commissionerId,
     teamIds,
   };
+}
+
+/** Marks the season's draft complete without running it (what roster exceptions require). */
+export async function completeDraft(db: Dynamo, seasonId: string): Promise<void> {
+  await db.doc.send(
+    new UpdateCommand({
+      TableName: db.tableName,
+      Key: draftKey(seasonId),
+      UpdateExpression: "SET #s = :complete, currentPick = :next",
+      ExpressionAttributeNames: { "#s": "status" },
+      ExpressionAttributeValues: { ":complete": "complete", ":next": TOTAL_PICKS + 1 },
+    }),
+  );
 }
 
 /** Puts `ROSTER#<team>#<slot>#1` (what the draft writes) without running a draft. */

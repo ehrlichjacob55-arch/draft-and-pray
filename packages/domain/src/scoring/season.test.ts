@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rosterPlayersForRound, type RosterAssignment } from "./roster-rounds";
+import { rosterPlayersForRound, rosterSlotsForRound, type RosterAssignment } from "./roster-rounds";
 import { parseRuleset } from "./ruleset";
 import { computeSeason, sumPoints, type RoundStatus, type SeasonInput } from "./season";
 import {
@@ -15,6 +15,17 @@ const ruleset = parseRuleset({
     { stat: "rush_yds", points: 1, per: 10 },
     { stat: "rush_td", points: 6 },
   ],
+});
+
+describe("rosterSlotsForRound", () => {
+  it("returns each slot's whole holding entry", () => {
+    const a = [
+      { slot: "QB" as const, playerId: "old", fromRound: 1 },
+      { slot: "QB" as const, playerId: "new", fromRound: 3 },
+    ];
+    expect(rosterSlotsForRound(a, 2).get("QB")).toBe(a[0]);
+    expect(rosterSlotsForRound(a, 3).get("QB")).toBe(a[1]);
+  });
 });
 
 describe("rosterPlayersForRound", () => {

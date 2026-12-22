@@ -26,7 +26,7 @@ import {
   summary,
 } from "./providers/espn-fixtures";
 import type { LiveSource } from "./providers";
-import { createTestSeason } from "./testing/league";
+import { completeDraft, createTestSeason, putRosterEntry } from "./testing/league";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -297,6 +297,31 @@ describe("every commissioner mutation writes an audit event", () => {
       "POST",
       "/rounds/1/unfreeze",
       { reason: "Late stat correction" },
+    );
+
+    // Roster exceptions.
+    const players = await queryPrefix(db, seasonPk(sid), "PLAYER#");
+    const young = String(players.find((p) => p.name === "Bryce Young")?.playerId);
+    await completeDraft(db, sid);
+    await putRosterEntry(db, sid, { teamId: t.teamIds[0]!, slot: "QB", playerId: stafford });
+    const applied = await boss.step(
+      "POST /seasons/:seasonId/roster-transactions",
+      "POST",
+      "/roster-transactions",
+      {
+        teamId: t.teamIds[0],
+        slot: "QB",
+        playerInId: young,
+        expectedPlayerOutId: stafford,
+        effectiveRound: 2,
+        reason: "Injury",
+      },
+    );
+    await boss.step(
+      "POST /seasons/:seasonId/roster-transactions/:txnId/undo",
+      "POST",
+      `/roster-transactions/${applied.json.transactions[0].txnId}/undo`,
+      { reason: "Wrong player" },
     );
   });
 
