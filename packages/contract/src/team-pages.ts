@@ -43,6 +43,16 @@ export const teamSlot = z.object({
       status: playerStatus,
     })
     .nullable(),
+  /** Everyone who holds or held the slot, by `fromRound` (more than one after a roster exception). */
+  holders: z.array(
+    z.object({
+      playerId: z.string(),
+      name: z.string(),
+      nflTeam: z.string(),
+      position,
+      fromRound: z.number().int(),
+    }),
+  ),
   rounds: z.array(teamSlotRound),
 });
 export type TeamSlot = z.infer<typeof teamSlot>;
@@ -90,7 +100,12 @@ export const playerPageResponse = z.object({
   position,
   nflTeam: z.string(),
   status: playerStatus,
+  /** The team that owns the player (by the draft or by a roster exception). */
   draftedBy: z.object({ teamId: z.string(), teamName: z.string() }).nullable(),
+  /** Set when a roster exception added the player: the first round that counts. */
+  addedFromRound: z.number().int().nullable(),
+  /** Set when a roster exception replaced the player: the first round that no longer counts. */
+  replacedFromRound: z.number().int().nullable(),
   total: z.number(),
   games: z.array(playerGame),
 });

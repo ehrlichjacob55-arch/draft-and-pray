@@ -45,7 +45,8 @@ import {
   startClock,
   startDraft,
 } from "./repos/draft-lifecycle";
-import { queryPrefix } from "./repos/season";
+import { loadSeason, queryPrefix } from "./repos/season";
+import { applyRosterException } from "./repos/roster-exceptions";
 import { createTestDynamo } from "./testing";
 
 const NOW = "2026-01-10T00:00:00.000Z";
@@ -496,7 +497,12 @@ describe("redraft", () => {
     expect(await resetDraft(db, input(c))).toBe(90);
     await expectPristine(c, 90);
     // And clearing again is a harmless no-op.
-    expect(await clearDraftData(db, c.seasonId)).toEqual({ players: 0, rosters: 0, picks: 0 });
+    expect(await clearDraftData(db, c.seasonId)).toEqual({
+      players: 0,
+      rosters: 0,
+      picks: 0,
+      txns: 0,
+    });
   });
 
   it("resumes after a crash right before the final transaction", async () => {
@@ -529,25 +535,65 @@ describe("redraft", () => {
     expect(await count(c, "AUDIT#")).toBeGreaterThan(0);
   });
 
-  it("keeps roster exceptions (only draft entries are cleared)", async () => {
+  it("clears roster exceptions and their transactions; a redraft gives only the new picks", async () => {
     const c = await seed();
-    await draftTo(c, 5);
-    await db.doc.send(
-      new PutCommand({
-        TableName: db.tableName,
-        Item: {
-          pk: seasonPk(c.seasonId),
-          sk: "ROSTER#T1#QB#2",
-          type: "RosterEntry",
-          teamId: "T1",
-          slot: "QB",
-          playerId: "P50",
-          fromRound: 2,
-          acquiredVia: "exception",
-        },
-      }),
-    );
+    await putPlayer(db, {
+      seasonId: c.seasonId,
+      playerId: "P99",
+      name: "Late QB",
+      position: "QB",
+      nflTeam: "KC",
+      providerPlayerId: null,
+      injuryStatus: null,
+      inPool: true,
+    });
+    await draftTo(c, 90);
+    const before = (await loadSeason(db, c.seasonId)).rosterEntries.find(
+      (e) => e.teamId === "T1" && e.slot === "QB",
+    )!;
+    await applyRosterException(db, {
+      seasonId: c.seasonId,
+      teamId: "T1",
+      slot: "QB",
+      playerInId: "P99",
+      expectedPlayerOutId: before.playerId,
+      effectiveRound: 2,
+      reason: "Injury",
+      actorUserId: "commish",
+      now: NOW,
+    });
+    expect((await getDraft(db, c.seasonId))?.exceptionCount).toBe(1);
     await resetDraft(db, input(c));
-    expect(await count(c, skPrefix.rosters)).toBe(1);
+    let snap = await loadSeason(db, c.seasonId);
+    expect(snap.rosterEntries).toEqual([]);
+    expect(snap.txns).toEqual([]);
+    expect(snap.draft?.exceptionCount).toBeUndefined();
+    expect(snap.players.filter((p) => p.draftedByTeamId !== undefined)).toEqual([]);
+    expect(snap.audit.map((a) => a.action)).toContain("roster.exception");
+
+    await startDraft(db, {
+      seasonId: c.seasonId,
+      leagueId: c.leagueId,
+      year: c.year,
+      actorUserId: "commish",
+      now: LATER,
+    });
+    await draftTo(c, 90);
+    snap = await loadSeason(db, c.seasonId);
+    expect(snap.rosterEntries).toHaveLength(90);
+    expect(snap.rosterEntries.every((e) => e.acquiredVia === "draft" && e.fromRound === 1)).toBe(
+      true,
+    );
+    expect(snap.rosterEntries.map((e) => e.playerId).sort()).toEqual(
+      snap.picks.map((p) => p.playerId).sort(),
+    );
+    // Undoing a pick works again.
+    await undoLastPick(db, {
+      seasonId: c.seasonId,
+      currentPick: 91,
+      actorUserId: "commish",
+      newDeadline: null,
+      now: LATER,
+    });
   });
 });

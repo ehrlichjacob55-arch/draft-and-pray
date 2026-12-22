@@ -35,6 +35,8 @@ export const ERROR_CODES = [
   "round_finalized",
   "round_not_final",
   "round_not_finalized",
+  // Roster exceptions (docs/design/10 §4.6)
+  "roster_exceptions",
   // Draft (docs/design/14 §4)
   "stale_pick",
   "not_your_turn",
@@ -256,3 +258,4 @@ export * from "./scoring";
 export * from "./ingest";
 export * from "./overrides";
 export * from "./team-pages";
+export * from "./roster";

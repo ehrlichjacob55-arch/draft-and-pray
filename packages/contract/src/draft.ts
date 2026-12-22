@@ -93,6 +93,8 @@ export const nflTeamView = z.object({
   name: z.string(),
   conference: z.enum(["AFC", "NFC"]),
   seed: z.number().int(),
+  /** alive / bye / eliminated / champion. */
+  status: z.string().optional(),
 });
 export type NflTeamView = z.infer<typeof nflTeamView>;
 

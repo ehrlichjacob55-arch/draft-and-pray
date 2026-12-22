@@ -9,6 +9,7 @@ import { AuditPage } from "./scoring/AuditPage";
 import { PlayerPage } from "./scoring/PlayerPage";
 import { MyTeamPage, TeamPage } from "./scoring/TeamPage";
 import { OverridesPage } from "./scoring/OverridesPage";
+import { RosterPage } from "./scoring/RosterPage";
 import { RulesPage } from "./scoring/RulesView";
 import { StandingsPage } from "./scoring/StandingsPage";
 import { SignIn } from "./pages/SignIn";
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
           },
           { path: "commissioner", element: <Commissioner /> },
           { path: "commissioner/overrides", element: <OverridesPage /> },
+          { path: "commissioner/roster", element: <RosterPage /> },
           { path: "commissioner/audit", element: <AuditPage /> },
         ],
       },

@@ -9,6 +9,11 @@ export function assignSlot(position: Position, filledSlots: Iterable<Slot>): Slo
   return SLOT_PREFERENCE[position].find((s) => !filled.has(s)) ?? null;
 }
 
+/** Whether a player of `position` may hold `slot` (I-4). */
+export function isEligibleForSlot(position: Position, slot: Slot): boolean {
+  return SLOT_PREFERENCE[position].includes(slot);
+}
+
 /** Positions that still have an open slot. */
 export function eligiblePositions(filledSlots: Iterable<Slot>): Position[] {
   const filled = [...filledSlots];

@@ -157,7 +157,7 @@ team_round_points(t, r)   = Σ player_round_points over t's 10 roster slots for 
 team_total(t)             = Σ team_round_points over all rounds
 ```
 
-- With roster exceptions, a slot may hold different players in different rounds; the transaction's `effective_round` decides which player counts in which round.
+- With roster exceptions, a slot may hold different players in different rounds; the transaction's `effective_round` decides which player counts in which round. **Built (Task 12):** the one lookup is `rosterSlotsForRound` in `@dnp/domain`, shared by scoring, standings and the team page. A change may move points of a live or final round, never of a finalized one (doc 10 §4.6).
 - Standings sort by `team_total` desc. Ties → tiebreaker rules (Q4); until decided, tied teams share the rank and the commissioner is alerted.
 - Final placings (1st/2nd/3rd) are shown once the Super Bowl round is finalized.
 

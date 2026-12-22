@@ -254,9 +254,8 @@ export function registerRoundRoutes(app: Hono<AppEnv>, deps: RoundRouteDeps) {
     const user = c.get("user");
     const season = await commissioner(c.req.param("seasonId"), user);
     const round = roundParam(c.req.param("round"));
-    const status = (await loadSeason(db, season.seasonId, { consistentRead: true })).rounds.find(
-      (r) => r.round === round,
-    )?.status;
+    const snap = await loadSeason(db, season.seasonId, { consistentRead: true });
+    const status = snap.rounds.find((r) => r.round === round)?.status;
     if (!status) throw notFound("Round not found");
     if (status === "finalized")
       throw new DomainError("round_finalized", "This round is already finalized.");
@@ -273,6 +272,7 @@ export function registerRoundRoutes(app: Hono<AppEnv>, deps: RoundRouteDeps) {
       actorUserId: user.sub,
       now: now().toISOString(),
       teamScores: await listRoundTeamScores(db, season.seasonId, round),
+      ...(snap.draft ? { rosterVersion: snap.draft.rosterVersion ?? 0 } : {}),
     });
     await scoresPublisher(publisher, season.seasonId, now)();
     return c.json(await ingestView(db, season.seasonId));

@@ -7,7 +7,10 @@ export const AUDIT_CATEGORIES: AuditCategory[] = ["Draft", "Scoring", "Stats", "
 
 const ROUND_NAME = ["Wild Card", "Divisional", "Conference", "Super Bowl"];
 
-/** Which filter chip an action belongs to (pool changes are part of the draft setup). */
+/**
+ * Which filter chip an action belongs to (pool changes are part of the draft setup; roster
+ * exceptions are team changes, so they are under League).
+ */
 export function auditCategory(action: string): AuditCategory {
   if (action.startsWith("draft.") || action.startsWith("pool.")) return "Draft";
   if (action.startsWith("ruleset.") || action.startsWith("round.")) return "Scoring";
@@ -97,6 +100,10 @@ export function describeAudit(event: Pick<AuditEvent, "action" | "details">): st
       return `Cleared the change to ${forPlayer}: ${stat} (was ${num(d.from) ?? "?"})`;
     case "round.finalize":
       return `Finalized ${roundName(d.round)}`;
+    case "roster.exception":
+      return `${team}, ${str(d.slot) ?? "?"}: ${str(d.playerOutName) ?? "a player"} replaced by ${str(d.playerInName) ?? "a player"} from ${roundName(d.effectiveRound)}${reason ? ` · ${reason}` : ""}`;
+    case "roster.exception_undo":
+      return `Undid a roster exception for ${team}, ${str(d.slot) ?? "?"}: ${str(d.playerOutName) ?? "a player"} back in place of ${str(d.playerInName) ?? "a player"} from ${roundName(d.effectiveRound)}${reason ? ` · ${reason}` : ""}`;
     case "round.unfreeze":
       return `Unfroze ${roundName(d.round)}${reason ? ` · ${reason}` : ""}`;
     default:

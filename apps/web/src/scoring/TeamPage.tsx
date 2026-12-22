@@ -1,4 +1,5 @@
 import type { PlayerStatus, TeamPageResponse, TeamSlot, TeamSlotRound } from "@dnp/contract";
+import { currentRound } from "@dnp/domain";
 import { Link, Navigate, useParams } from "react-router";
 import { useApi } from "../api";
 import { ErrorWithRetry, Loading } from "../components/ui";
@@ -24,6 +25,22 @@ export function StatusChip({ status }: { status: PlayerStatus }) {
 export function roundCell(r: TeamSlotRound): string {
   if (r.bye) return "BYE";
   return r.points === null ? "—" : `${fmt(r.points)}${r.provisional ? "*" : ""}`;
+}
+
+/**
+ * After a roster exception: who else held (or will hold) the slot, and for which rounds, e.g.
+ * "WC: Eric Saubert" or "From DIV: Some Player" when the change is still to come.
+ */
+export function otherHolders(slot: TeamSlot, rounds: TeamPageResponse["rounds"]) {
+  const now = currentRound(rounds);
+  const code = (r: number) => rounds.find((x) => x.round === r)?.code ?? String(r);
+  return slot.holders.flatMap((h, i) => {
+    if (h.playerId === slot.player?.playerId) return [];
+    if (h.fromRound > now) return [{ ...h, label: `From ${code(h.fromRound)}` }];
+    const last = (slot.holders[i + 1]?.fromRound ?? h.fromRound + 1) - 1;
+    const label = last > h.fromRound ? `${code(h.fromRound)}–${code(last)}` : code(h.fromRound);
+    return [{ ...h, label }];
+  });
 }
 
 /** The page of the season's most recent season, or a "no season" note. */
@@ -169,6 +186,14 @@ function SlotRow({ slot, data }: { slot: TeamSlot; data: TeamPageResponse }) {
                 .map((r, i) => `${data.rounds[i]?.code ?? r.round} ${roundCell(r)}`)
                 .join(" · ")}
             </span>
+            {otherHolders(slot, data.rounds).map((h) => (
+              <span key={h.playerId} className="mt-0.5 block text-xs text-muted">
+                {h.label}:{" "}
+                <Link to={`/players/${h.playerId}`} className="text-accent underline">
+                  {h.name}
+                </Link>
+              </span>
+            ))}
           </td>
           <td className="hidden px-2 py-2 sm:table-cell">{p.nflTeam}</td>
           <td className="px-2 py-2">

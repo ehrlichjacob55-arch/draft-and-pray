@@ -108,7 +108,7 @@ function Audit({ seasonId }: { seasonId: string }) {
           ) : (
             <ul aria-label="Audit events" className="mt-3 divide-y divide-border">
               {shown.map((e) => (
-                <li key={e.id} className="py-2 text-sm" data-testid="audit-event">
+                <li key={e.id} className="break-words py-2 text-sm" data-testid="audit-event">
                   <p>{describeAudit(e)}</p>
                   <p className="text-xs text-muted">
                     <time dateTime={e.at}>{when(e.at)}</time> · {e.actor}

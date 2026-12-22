@@ -13,16 +13,24 @@ export interface RosterAssignment {
   fromRound: number;
 }
 
-/** Player ids occupying the team's slots in `round`: per slot, the latest entry with fromRound <= round. */
-export function rosterPlayersForRound(
-  assignments: readonly RosterAssignment[],
+/** Each slot's holder in `round`: per slot, the latest entry with `fromRound <= round`. */
+export function rosterSlotsForRound<T extends RosterAssignment>(
+  assignments: readonly T[],
   round: number,
-): string[] {
-  const bySlot = new Map<Slot, RosterAssignment>();
+): Map<Slot, T> {
+  const bySlot = new Map<Slot, T>();
   for (const a of assignments) {
     if (a.fromRound > round) continue;
     const cur = bySlot.get(a.slot);
     if (!cur || a.fromRound > cur.fromRound) bySlot.set(a.slot, a);
   }
-  return [...bySlot.values()].map((a) => a.playerId);
+  return bySlot;
+}
+
+/** Player ids occupying the team's slots in `round`. */
+export function rosterPlayersForRound(
+  assignments: readonly RosterAssignment[],
+  round: number,
+): string[] {
+  return [...rosterSlotsForRound(assignments, round).values()].map((a) => a.playerId);
 }

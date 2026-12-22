@@ -139,6 +139,8 @@ export const auditKey = (seasonId: string, auditId: string): Key => ({
 // ---- Sort-key prefixes for Query begins_with (A2/A4/A9/A10/A11) ----
 export const skPrefix = {
   picks: "PICK#",
+  /** Roster transactions (redraft cleanup). */
+  txns: "TXN#",
   players: "PLAYER#",
   teams: "TEAM#",
   teamOwners: "TEAMOWNER#",
